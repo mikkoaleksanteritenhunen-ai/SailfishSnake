@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Snake
+Icon=harbour-sailfishsnake
+Exec=harbour-sailfishsnake
+X-Nemo-Application-Type=silica-qt5
+
+[X-Sailjail]
+Permissions=Audio
+OrganizationName=com.mikko-tenhunen
+ApplicationName=harbour-sailfishsnake

@@ -1,0 +1,14 @@
+# Sailfish SDK and Qt Creator generated files
+.sfdk/
+build-*/
+Makefile
+Makefile.*
+*.pro.user
+*.pro.user.*
+*.o
+/harbour-sailfishsnake
+/RPMS/
+/Arkisto/
+/documentation.list
+*.rpm
+qmake.stash
