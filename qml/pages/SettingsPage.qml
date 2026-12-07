@@ -86,16 +86,16 @@ Page {
 
             TextSwitch {
                 text: page.text("Tap board to steer", "Ohjaa napauttamalla pelilautaa")
-                description: page.text("Tap toward the direction you want the snake to move",
-                                       "Napauta siihen suuntaan, johon haluat madon liikkuvan")
+                description: page.text("Optional: turn off to prevent accidental turns while touching the board",
+                                       "Valinnainen: poista käytöstä, jos pelilaudan kosketukset aiheuttavat virhekäännöksiä")
                 checked: page.appSettings.tapSteeringEnabled
                 onCheckedChanged: page.appSettings.tapSteeringEnabled = checked
             }
 
             TextSwitch {
                 text: page.text("Fullscreen board", "Koko näytön pelilauta")
-                description: page.text("Enlarge the board and use taps or swipes to steer",
-                                       "Suurenna pelilautaa ja ohjaa napautuksilla tai pyyhkäisyillä")
+                description: page.text("Enlarge the board; the stick, arrows and pause button remain available",
+                                       "Suurenna pelilautaa; ohjain, nuolet ja taukopainike pysyvät käytettävissä")
                 checked: page.appSettings.fullScreenMode
                 onCheckedChanged: page.appSettings.fullScreenMode = checked
             }

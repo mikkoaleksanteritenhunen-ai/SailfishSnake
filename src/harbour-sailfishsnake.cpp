@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("colorTheme"), QStringLiteral("classic")},
         {QStringLiteral("customSnakeColor"), QStringLiteral("#42d5e8")},
         {QStringLiteral("language"), QStringLiteral("en")},
-        {QStringLiteral("tapSteeringEnabled"), true},
+        {QStringLiteral("tapSteeringEnabled"), false},
         {QStringLiteral("fullScreenMode"), false},
         {QStringLiteral("mapStyle"), QStringLiteral("walls")},
         {QStringLiteral("wallWarningEnabled"), true},

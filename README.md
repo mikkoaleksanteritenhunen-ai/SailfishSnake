@@ -1,12 +1,15 @@
 # Sailfish Snake
 
-A portrait-friendly Snake game built with Qt Quick and Sailfish Silica. The
-home screen links to the game, settings, and about page. Swipe on the board or
-use the enlarged arrow pad or tap toward the direction you want to steer; eat
+A portrait and landscape Snake game built with Qt Quick and Sailfish Silica.
+The home screen links to the game, settings, and about page. Use the left
+virtual joystick, the enlarged arrow pad on the right, or swipe the board to
+steer; board-tap steering is optional in Settings to prevent accidental turns.
+Pause and confirmed restart are available in the top bar. Eat
 the food to grow and avoid the walls and your tail. Choose classic walls,
-wraparound edges, or a maze with wider passages. The board can be enlarged for
-tap/swipe play; the playfield now has 17 x 23 cells. A subtle cell grid helps
-track the snake. A statistics and awards page tracks records and unlock dates,
+wraparound edges, or a maze with wider passages. The playfield has 17 x 23 cells
+in portrait and 23 x 17 in landscape, using the same number of cells; custom
+map walls are scaled to fit. A subtle cell grid helps track the snake. A
+statistics and awards page tracks records and unlock dates,
 with an option to reset them. Settings include sound, separate 8-bit menu/game
 music, vibration, adjustable wall-warning time, speed, custom snake color,
 several themes, and English or Finnish text. A minutes-and-seconds timer tracks

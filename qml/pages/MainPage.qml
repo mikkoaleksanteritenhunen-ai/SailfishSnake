@@ -6,11 +6,13 @@ import Sailfish.Silica 1.0
 Page {
     id: page
     focus: true
+    allowedOrientations: Orientation.All
 
     property var appSettings
     property var navigationWindow
-    property int columns: 17
-    property int rows: 23
+    property bool landscapeLayout: width > height
+    property int columns: landscapeLayout ? 23 : 17
+    property int rows: landscapeLayout ? 17 : 23
     property int cellCount: columns * rows
     property var snake: []
     property int food: -1
@@ -161,10 +163,30 @@ Page {
 
     function loadCustomWalls() {
         try {
-            customWalls = JSON.parse(appSettings.customMapWalls || "[]")
+            var storedWalls = JSON.parse(appSettings.customMapWalls || "[]")
+            if (landscapeLayout) {
+                var landscapeWalls = []
+                for (var i = 0; i < storedWalls.length; ++i) {
+                    var originalCell = storedWalls[i]
+                    var x = originalCell % 17
+                    var y = Math.floor(originalCell / 17)
+                    var landscapeX = Math.round(x * (columns - 1) / 16)
+                    var landscapeY = Math.round(y * (rows - 1) / 22)
+                    landscapeWalls.push(landscapeY * columns + landscapeX)
+                }
+                customWalls = landscapeWalls
+            } else {
+                customWalls = storedWalls
+            }
         } catch (error) {
             customWalls = []
         }
+    }
+
+    function updateBoardForOrientation() {
+        columns = landscapeLayout ? 23 : 17
+        rows = landscapeLayout ? 17 : 23
+        loadCustomWalls()
     }
 
     function handleDirectionKey(key) {
@@ -261,6 +283,7 @@ Page {
     function startGame() {
         if (gameState === "playing" || gameState === "paused")
             saveGameStatistics()
+        updateBoardForOrientation()
         statisticsSavedForGame = false
 
         var center = Math.floor(rows / 2) * columns + Math.floor(columns / 2)
@@ -338,6 +361,11 @@ Page {
             playing = true
         }
         forceActiveFocus()
+    }
+
+    onLandscapeLayoutChanged: {
+        if (gameState !== "playing" && gameState !== "paused")
+            updateBoardForOrientation()
     }
 
     function playSound(effect) {
@@ -455,9 +483,51 @@ Page {
             width: page.width
             spacing: Theme.paddingSmall
 
-            PageHeader {
-                visible: !page.appSettings.fullScreenMode
-                title: page.text("Snake", "Matopeli")
+            Row {
+                width: parent.width
+                spacing: Theme.paddingSmall
+
+                PageHeader {
+                    width: parent.width - musicToggle.width - pauseToggle.width
+                        - restartToggle.width - 3 * parent.spacing
+                    visible: !page.appSettings.fullScreenMode
+                    title: page.text("Snake", "Matopeli")
+                }
+
+                Button {
+                    id: musicToggle
+                    width: 76
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: page.appSettings.musicEnabled
+                        ? page.text("♪ On", "♪ Päällä")
+                        : page.text("♪ Off", "♪ Pois")
+                    Accessible.name: page.appSettings.musicEnabled
+                        ? page.text("Turn music off", "Sammuta musiikki")
+                        : page.text("Turn music on", "Käynnistä musiikki")
+                    onClicked: page.appSettings.musicEnabled = !page.appSettings.musicEnabled
+                }
+
+                Button {
+                    id: pauseToggle
+                    width: visible ? 52 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: page.gameState === "playing" || page.gameState === "paused"
+                    text: page.gameState === "paused" ? "▶" : "Ⅱ"
+                    Accessible.name: page.gameState === "paused"
+                        ? page.text("Resume game", "Jatka peliä")
+                        : page.text("Pause game", "Keskeytä peli")
+                    onClicked: page.togglePause()
+                }
+
+                Button {
+                    id: restartToggle
+                    width: visible ? 52 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: page.gameState === "playing" || page.gameState === "paused"
+                    text: "↻"
+                    Accessible.name: page.text("Restart game", "Aloita peli alusta")
+                    onClicked: page.confirmRestart()
+                }
             }
 
             Row {
@@ -501,13 +571,21 @@ Page {
                 wrapMode: Text.Wrap
             }
 
-            Item {
-                id: board
-                width: page.appSettings.fullScreenMode
-                    ? Math.min(content.width, page.height * 0.68 * page.columns / page.rows)
-                    : content.width
+            Loader {
+                id: portraitBoard
+                width: content.width
                 height: width * page.rows / page.columns
                 anchors.horizontalCenter: parent.horizontalCenter
+                active: !page.landscapeLayout
+                sourceComponent: boardSurfaceComponent
+            }
+
+            Component {
+                id: boardSurfaceComponent
+
+                Item {
+                id: board
+                anchors.fill: parent
 
                 Rectangle {
                     anchors.fill: parent
@@ -582,7 +660,7 @@ Page {
                     onReleased: {
                         var dx = mouse.x - startX
                         var dy = mouse.y - startY
-                        if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) {
+                        if (Math.max(Math.abs(dx), Math.abs(dy)) < 32) {
                             if (!page.appSettings.tapSteeringEnabled)
                                 return
 
@@ -613,76 +691,158 @@ Page {
                     }
                 }
             }
+            }
 
-            Label {
+            Loader {
+                id: portraitSteeringControls
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: page.gameState === "over" ? page.text("Game over", "Peli päättyi")
-                    : page.gameState === "won" ? page.text("You filled the board!", "Täytit koko pelilaudan!")
-                    : page.gameState === "paused" ? page.text("Paused", "Tauolla")
-                    : page.gameState === "playing" ? page.text("Swipe, tap or use arrows/WASD; Space pauses",
-                                                               "Pyyhkäise, napauta tai käytä nuolia/WASD; välilyönti tauottaa")
-                    : page.text("Swipe, tap, use arrows/WASD; Space pauses",
-                                "Pyyhkäise, napauta, käytä nuolia/WASD; välilyönti tauottaa")
-                color: Theme.secondaryColor
-                wrapMode: Text.Wrap
-                visible: !page.appSettings.fullScreenMode
+                height: item ? item.height : 0
+                active: !page.landscapeLayout
+                sourceComponent: steeringControlsComponent
             }
 
-            TextSwitch {
-                visible: page.gameState === "playing" || page.gameState === "paused"
-                text: page.text("Background music", "Taustamusiikki")
-                description: page.text("Play music during the game", "Soita musiikkia pelin aikana")
-                checked: page.appSettings.musicEnabled
-                onCheckedChanged: page.appSettings.musicEnabled = checked
-            }
+            Component {
+                id: steeringControlsComponent
 
-            Grid {
-                anchors.horizontalCenter: parent.horizontalCenter
-                columns: 3
-                spacing: Theme.paddingSmall
-                visible: true
+                Row {
+                id: steeringControls
+                width: parent.width
+                height: directionPad.height
+                spacing: 4
+                property real joystickRatio: 0.42
 
-                Repeater {
-                    model: ["", "↑", "", "←", "Ⅱ", "→", "", "↓", ""]
+                Item {
+                    id: joystickArea
+                    width: (parent.width - parent.spacing) * parent.joystickRatio
+                    height: directionPad.height
+                    property real stickRadius: Math.min(82, width / 2 - 8, height / 2 - 8)
+                    property real knobOffsetX: 0
+                    property real knobOffsetY: 0
 
-                    delegate: Rectangle {
-                        property int padIndex: index
-                        width: Math.min(120, (content.width - 2 * Theme.paddingSmall) / 3)
-                        height: 72
-                        radius: Theme.paddingSmall
-                        opacity: modelData === "" ? 0 : 1
-                        color: Theme.rgba(Theme.highlightColor, padMouseArea.pressed ? 0.28 : 0.12)
-                        border.color: Theme.rgba(Theme.highlightColor, 0.35)
-                        border.width: modelData === "" ? 0 : 1
+                    function resetStick() {
+                        knobOffsetX = 0
+                        knobOffsetY = 0
+                    }
 
-                        Label {
-                            anchors.centerIn: parent
-                            text: modelData === "Ⅱ" && page.gameState === "paused" ? "▶" : modelData
-                            color: Theme.highlightColor
-                            font.pixelSize: modelData === "Ⅱ" ? Theme.fontSizeLarge : Theme.fontSizeExtraLarge
+                    function steerAt(x, y) {
+                        var dx = x - width / 2
+                        var dy = y - height / 2
+                        var distance = Math.sqrt(dx * dx + dy * dy)
+                        var radius = Math.max(0, stickRadius - knob.width / 2)
+                        if (distance > radius && distance > 0) {
+                            dx = dx * radius / distance
+                            dy = dy * radius / distance
+                            distance = radius
                         }
 
-                        MouseArea {
-                            id: padMouseArea
-                            anchors.fill: parent
-                            enabled: parent.padIndex === 1 || parent.padIndex === 3
-                                || parent.padIndex === 4 || parent.padIndex === 5 || parent.padIndex === 7
-                            onClicked: {
-                                if (parent.padIndex === 1)
-                                    page.requestDirection(3)
-                                else if (parent.padIndex === 3)
-                                    page.requestDirection(2)
-                                else if (parent.padIndex === 4)
-                                    page.togglePause()
-                                else if (parent.padIndex === 5)
-                                    page.requestDirection(0)
-                                else if (parent.padIndex === 7)
-                                    page.requestDirection(1)
+                        knobOffsetX = dx
+                        knobOffsetY = dy
+                        if (distance < Math.max(18, stickRadius * 0.28))
+                            return
+
+                        page.requestDirection(Math.abs(dx) >= Math.abs(dy)
+                                              ? (dx > 0 ? 0 : 2)
+                                              : (dy > 0 ? 1 : 3))
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: joystickArea.stickRadius * 2
+                        height: width
+                        radius: width / 2
+                        color: Theme.rgba(Theme.highlightColor, joystickMouseArea.pressed ? 0.22 : 0.12)
+                        border.color: Theme.rgba(Theme.highlightColor, 0.55)
+                        border.width: 2
+                    }
+
+                    Label {
+                        anchors.centerIn: parent
+                        text: "·"
+                        color: Theme.rgba(Theme.highlightColor, 0.6)
+                        font.pixelSize: 42
+                    }
+
+                    Rectangle {
+                        id: knob
+                        x: parent.width / 2 + joystickArea.knobOffsetX - width / 2
+                        y: parent.height / 2 + joystickArea.knobOffsetY - height / 2
+                        width: Math.max(40, joystickArea.stickRadius * 0.78)
+                        height: width
+                        radius: width / 2
+                        color: Theme.rgba(Theme.highlightColor, 0.48)
+                        border.color: Theme.highlightColor
+                        border.width: 2
+                    }
+
+                    MouseArea {
+                        id: joystickMouseArea
+                        anchors.fill: parent
+                        enabled: page.playing
+                        preventStealing: true
+                        Accessible.name: page.text("Virtual joystick", "Virtuaaliohjain")
+                        onPressed: joystickArea.steerAt(mouse.x, mouse.y)
+                        onPositionChanged: {
+                            if (pressed)
+                                joystickArea.steerAt(mouse.x, mouse.y)
+                        }
+                        onReleased: joystickArea.resetStick()
+                        onCanceled: joystickArea.resetStick()
+                    }
+                }
+
+                Grid {
+                    id: directionPad
+                    width: parent.width - parent.spacing - joystickArea.width
+                    columns: 3
+                    spacing: 4
+                    property real buttonSize: Math.min(88, (width - 2 * spacing) / 3)
+                    height: 3 * buttonSize + 2 * spacing
+
+                    Repeater {
+                        model: ["", "↑", "", "←", "", "→", "", "↓", ""]
+
+                        delegate: Rectangle {
+                            property bool isDirection: modelData !== ""
+                            width: directionPad.buttonSize
+                            height: directionPad.buttonSize
+                            radius: Theme.paddingSmall
+                            color: isDirection
+                                ? Theme.rgba(Theme.highlightColor, arrowMouseArea.pressed ? 0.32 : 0.17)
+                                : "transparent"
+                            border.color: Theme.rgba(Theme.highlightColor, 0.5)
+                            border.width: isDirection ? 1 : 0
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: Theme.highlightColor
+                                font.pixelSize: 54
+                                visible: parent.isDirection
+                            }
+
+                            MouseArea {
+                                id: arrowMouseArea
+                                anchors.fill: parent
+                                enabled: parent.isDirection
+                                Accessible.name: modelData === "↑" ? page.text("Up", "Ylös")
+                                    : modelData === "←" ? page.text("Left", "Vasen")
+                                    : modelData === "→" ? page.text("Right", "Oikea")
+                                    : page.text("Down", "Alas")
+                                onClicked: {
+                                    if (modelData === "↑")
+                                        page.requestDirection(3)
+                                    else if (modelData === "←")
+                                        page.requestDirection(2)
+                                    else if (modelData === "→")
+                                        page.requestDirection(0)
+                                    else if (modelData === "↓")
+                                        page.requestDirection(1)
+                                }
                             }
                         }
                     }
                 }
+            }
             }
 
             Button {
@@ -693,20 +853,139 @@ Page {
                 onClicked: page.startGame()
             }
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: !page.appSettings.fullScreenMode
-                    && (page.gameState === "playing" || page.gameState === "paused")
-                text: page.gameState === "paused" ? page.text("Resume", "Jatka")
-                    : page.text("Pause", "Tauko")
-                onClicked: page.togglePause()
+        }
+
+        Row {
+            id: landscapeContent
+            width: page.width
+            height: page.height
+            spacing: Theme.paddingSmall
+            visible: page.landscapeLayout
+
+            Loader {
+                id: landscapeBoard
+                width: Math.min(parent.width - landscapePanel.width - parent.spacing,
+                                page.height * page.columns / page.rows)
+                height: width * page.rows / page.columns
+                anchors.verticalCenter: parent.verticalCenter
+                active: page.landscapeLayout
+                sourceComponent: boardSurfaceComponent
             }
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: page.gameState === "playing" || page.gameState === "paused"
-                text: page.text("Restart", "Aloita alusta")
-                onClicked: page.confirmRestart()
+            SilicaFlickable {
+                id: landscapePanel
+                width: Math.min(page.width * 0.5, Math.max(240, page.height * 0.82))
+                height: parent.height
+                contentHeight: landscapePanelContent.height
+                flickableDirection: Flickable.VerticalFlick
+                clip: true
+
+                Column {
+                    id: landscapePanelContent
+                    width: parent.width
+                    spacing: 4
+
+                    Row {
+                        width: parent.width
+                        spacing: 4
+
+                        Label {
+                            width: parent.width - landscapeMusicToggle.width
+                                - landscapePauseToggle.width - landscapeRestartToggle.width
+                                - 3 * parent.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: page.text("Snake", "Matopeli")
+                            color: Theme.highlightColor
+                            font.pixelSize: Theme.fontSizeLarge
+                        }
+
+                        Button {
+                            id: landscapeMusicToggle
+                            width: 76
+                            text: page.appSettings.musicEnabled
+                                ? page.text("♪ On", "♪ Päällä")
+                                : page.text("♪ Off", "♪ Pois")
+                            Accessible.name: page.appSettings.musicEnabled
+                                ? page.text("Turn music off", "Sammuta musiikki")
+                                : page.text("Turn music on", "Käynnistä musiikki")
+                            onClicked: page.appSettings.musicEnabled = !page.appSettings.musicEnabled
+                        }
+
+                        Button {
+                            id: landscapePauseToggle
+                            width: visible ? 52 : 0
+                            visible: page.gameState === "playing" || page.gameState === "paused"
+                            text: page.gameState === "paused" ? "▶" : "Ⅱ"
+                            Accessible.name: page.gameState === "paused"
+                                ? page.text("Resume game", "Jatka peliä")
+                                : page.text("Pause game", "Keskeytä peli")
+                            onClicked: page.togglePause()
+                        }
+
+                        Button {
+                            id: landscapeRestartToggle
+                            width: visible ? 52 : 0
+                            visible: page.gameState === "playing" || page.gameState === "paused"
+                            text: "↻"
+                            Accessible.name: page.text("Restart game", "Aloita peli alusta")
+                            onClicked: page.confirmRestart()
+                        }
+                    }
+
+                    Row {
+                        width: parent.width
+                        spacing: Theme.paddingSmall
+
+                        Label {
+                            width: (parent.width - parent.spacing) / 2
+                            horizontalAlignment: Text.AlignRight
+                            text: page.text("Score: %1", "Pisteet: %1").arg(page.score)
+                            color: Theme.highlightColor
+                        }
+
+                        Label {
+                            width: (parent.width - parent.spacing) / 2
+                            text: page.text("Best: %1", "Ennätys: %1")
+                                .arg(page.appSettings[page.mapRecordSetting()])
+                            color: Theme.secondaryColor
+                        }
+                    }
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: page.text("Time: %1", "Aika: %1").arg(page.formatClock(page.survivalSeconds))
+                        color: Theme.primaryColor
+                    }
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        visible: page.powerUpLabel().length > 0
+                        text: page.powerUpLabel()
+                        color: page.wallGraceActive || page.invincibleActive || page.treeShieldActive
+                            ? "#ffcc33" : Theme.highlightColor
+                        font.pixelSize: Theme.fontSizeSmall
+                        wrapMode: Text.Wrap
+                    }
+
+                    Loader {
+                        id: landscapeSteeringControls
+                        width: parent.width
+                        height: item ? item.height : 0
+                        active: page.landscapeLayout
+                        sourceComponent: steeringControlsComponent
+                    }
+
+                    Button {
+                        width: parent.width
+                        visible: page.gameState !== "playing" && page.gameState !== "paused"
+                        text: page.gameState === "ready" ? page.text("Start game", "Aloita peli")
+                            : page.text("Play again", "Pelaa uudelleen")
+                        onClicked: page.startGame()
+                    }
+
+                }
             }
         }
     }

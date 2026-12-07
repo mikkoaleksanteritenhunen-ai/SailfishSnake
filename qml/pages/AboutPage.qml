@@ -10,7 +10,7 @@ Page {
      * Vaihda tähän Sailfish Snake -projektin oikea GitHub-osoite.
      */
     property string githubUrl:
-        "https://github.com/"
+        "https://github.com/mikkoaleksanteritenhunen-ai/SailfishSnake"
 
     allowedOrientations: Orientation.All
 
@@ -253,33 +253,13 @@ Page {
                     anchors.centerIn: parent
                     spacing: Theme.paddingMedium
 
-                    Label {
-                        width: parent.width
-
-                        horizontalAlignment:
-                            Text.AlignHCenter
-
-                        color: Theme.highlightColor
-                        font.bold: true
-                        font.pixelSize:
-                            Theme.fontSizeExtraLarge
-
-                        text: "V"
-                    }
-
-                    Label {
-                        width: parent.width
-
-                        horizontalAlignment:
-                            Text.AlignHCenter
-
-                        wrapMode: Text.WordWrap
-                        color: Theme.highlightColor
-                        font.bold: true
-                        font.pixelSize:
-                            Theme.fontSizeLarge
-
-                        text: "AI-SCORE: V"
+                    Image {
+                        width: Math.min(parent.width, 240)
+                        height: width * 130 / 240
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        source: Qt.resolvedUrl("../images/AI-score-V.png")
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
                     }
 
                     Label {
@@ -455,8 +435,8 @@ Page {
 
             SectionHeader {
                 text: page.pageText(
-                    "Website",
-                    "Verkkosivu"
+                    "My Website",
+                    "Minun Verkkosivut"
                 )
             }
 
@@ -468,8 +448,8 @@ Page {
                     parent.horizontalCenter
 
                 text: page.pageText(
-                    "Open the Jolla applications website",
-                    "Avaa Jolla-sovellusten verkkosivu"
+                    "Open Mikko Tenhunen applications website",
+                    "Avaa Mikko Tenhunen verkkosivut"
                 )
 
                 onClicked: {

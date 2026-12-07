@@ -13,6 +13,7 @@ DISTFILES += \
     qml/pages/SettingsPage.qml \
     qml/pages/MapEditorPage.qml \
     qml/pages/MainPage.qml \
+    qml/pages/SnakeBotPreview.qml \
     qml/sounds/menu.wav \
     qml/sounds/game.wav \
     qml/sounds/chiptune1.wav \
@@ -22,6 +23,7 @@ DISTFILES += \
     qml/sounds/eat.wav \
     qml/sounds/end.wav \
     qml/sounds/powerup.wav \
+    qml/images/AI-score-V.png \
     icons/86x86/harbour-sailfishsnake.png \
     icons/108x108/harbour-sailfishsnake.png \
     icons/128x128/harbour-sailfishsnake.png \

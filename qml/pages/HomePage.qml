@@ -72,21 +72,29 @@ Page {
                 color: Theme.secondaryColor
             }
 
-            TextSwitch {
-                text: page.text("Background music", "Taustamusiikki")
-                checked: page.appSettings.musicEnabled
-                onCheckedChanged: page.appSettings.musicEnabled = checked
-            }
+            Column {
+                width: parent.width
+                spacing: Theme.paddingSmall
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: page.text("Start game", "Aloita peli")
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: page.text("Best score: %1", "Ennätys: %1")
+                          .arg(page.appSettings.highScore)
+                    color: Theme.highlightColor
+                    font.pixelSize: Theme.fontSizeLarge
+                }
 
-                onClicked: {
-                    page.navigationWindow.pageStack.push(Qt.resolvedUrl("MainPage.qml"), {
-                        "appSettings": page.appSettings,
-                        "navigationWindow": page.navigationWindow
-                    })
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: page.text("Start game", "Aloita peli")
+
+                    onClicked: {
+                        page.navigationWindow.pageStack.push(Qt.resolvedUrl("MainPage.qml"), {
+                            "appSettings": page.appSettings,
+                            "navigationWindow": page.navigationWindow
+                        })
+                    }
                 }
             }
 
@@ -122,6 +130,27 @@ Page {
                     page.navigationWindow.pageStack.push(Qt.resolvedUrl("AboutPage.qml"), {
                         "appSettings": page.appSettings
                     })
+                }
+            }
+
+            TextSwitch {
+                text: page.text("Background music", "Taustamusiikki")
+                checked: page.appSettings.musicEnabled
+                onCheckedChanged: page.appSettings.musicEnabled = checked
+            }
+
+            Rectangle {
+                width: Math.min(112, parent.width - 2 * Theme.horizontalPageMargin)
+                height: width * 16 / 12
+                anchors.horizontalCenter: parent.horizontalCenter
+                radius: Theme.paddingSmall
+                color: "#081725"
+                border.width: 2
+                border.color: Theme.highlightColor
+
+                SnakeBotPreview {
+                    anchors.fill: parent
+                    anchors.margins: 4
                 }
             }
         }
